@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Chronological Timeline | Forensic Timeline Analyzer{% endblock %}
+{% block content %}
+<h2>Chronological Evidence Timeline</h2>
+<p class="muted">Events are displayed by recorded start time. This view does not alter evidence records or infer missing times.</p>
+{% if events %}
+<ol class="timeline-list">
+{% for e in events %}
+<li class="timeline-item">
+<div class="timeline-time">{{e.start_time}} – {{e.end_time}}</div>
+<div class="timeline-card">
+<strong>#{{e.event_id}} — {{e.description}}</strong>
+<p>{{e.location}} · {{e.source_type}} · Recorded duration: {{e.duration_minutes}} minutes</p>
+{% if e.start_earliest or e.start_latest or e.end_earliest or e.end_latest %}
+<p class="muted">Estimated bounds: start {{e.start_earliest or e.start_time}} to {{e.start_latest or e.start_time}}; end {{e.end_earliest or e.end_time}} to {{e.end_latest or e.end_time}}</p>
+{% endif %}
+<a href="{{url_for('events.edit',event_id=e.event_id)}}">Edit event</a>
+</div></li>
+{% endfor %}
+</ol>
+{% else %}<p>No evidence events are available. <a href="{{url_for('events.add')}}">Add an event</a>.</p>{% endif %}
+{% endblock %}
