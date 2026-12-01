@@ -1,0 +1,5 @@
+# December 1 GitHub Update Summary
+
+The project repository was updated with improvements to evidence event management and timeline validation. The `evidence_event.py` model now validates recorded timestamps and estimated time ranges. The `temporal_checks.py` and `conflict_detection.py` modules were improved to check BEFORE relationships and identify timeline conflicts. I also added location constraint checking and storage through `location_checks.py` and `location_constraint_service.py`. These changes help the system identify possible inconsistencies in event times and locations.
+
+The application routes and user interface were also improved. The `constraints.py` route supports temporal and location constraint management, while `analysis.py` provides analysis history and JSON report downloads. The new `nibrs_transformer.py` module supports transforming selected NIBRS records into evidence events. I also created `timeline.html` to display events in chronological order and `history.html` to review previous analysis results. These updates improve the application's functionality and make evidence management and timeline analysis easier.
