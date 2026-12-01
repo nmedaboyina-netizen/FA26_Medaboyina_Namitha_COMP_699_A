@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Analysis History | Forensic Timeline Analyzer{% endblock %}
+{% block content %}
+<h2>Analysis History</h2>
+<p>Each saved run records the event and constraint snapshot used at the time of analysis.</p>
+{% if runs %}
+<div class="table-wrap"><table><thead><tr><th>Run</th><th>Date and time</th><th>Status</th><th>Summary</th><th>Actions</th></tr></thead><tbody>
+{% for run in runs %}
+<tr><td>#{{run.analysis_id}}</td><td>{{run.analysis_time}}</td><td><span class="status {{run.status|lower}}">{{run.status}}</span></td><td>{{run.summary}}</td><td><a href="{{url_for('analysis.results',analysis_id=run.analysis_id)}}">Open result</a> · <a href="{{url_for('analysis.export',analysis_id=run.analysis_id)}}">JSON</a></td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}<p class="muted">No analysis runs have been saved.</p>{% endif %}
+{% endblock %}
