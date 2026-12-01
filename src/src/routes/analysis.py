@@ -2,24 +2,36 @@ import json
 from flask import Blueprint, render_template, redirect, url_for, abort, Response
 from src.services.event_service import list_events
 from src.services.constraint_service import get_relationships
+from src.services.location_constraint_service import get_location_constraints
 from src.algorithms.conflict_detection import analyze
 from src.algorithms.alternative_timelines import generate_alternatives
-from src.services.report_service import save_analysis, get_analysis, get_analysis_snapshot
+from src.services.report_service import save_analysis, get_analysis, get_analysis_snapshot, list_analysis_runs
 
 bp = Blueprint("analysis", __name__, url_prefix="/analysis")
+
+
+@bp.get("/")
+def history():
+    return render_template("analysis/history.html", runs=list_analysis_runs())
 
 
 @bp.post("/run")
 def run():
     events = [dict(row) for row in list_events()]
     relationships = [dict(row) for row in get_relationships()]
-    conflicts = analyze(events, relationships)
+    location_constraints = [dict(row) for row in get_location_constraints()]
+    conflicts = analyze(events, relationships, location_constraints)
     status = "INCONSISTENT" if conflicts else "CONSISTENT"
-    summary = f"Checked {len(events)} evidence events and {len(relationships)} BEFORE relationships."
+    summary = f"Checked {len(events)} evidence events, {len(relationships)} BEFORE rules, and {len(location_constraints)} location rules."
     if not events:
         summary += " Add evidence events before relying on an analysis result."
-    alternatives = generate_alternatives(events, relationships) if not conflicts else []
-    analysis_id = save_analysis(status, summary, conflicts, events, relationships, alternatives)
+    ordering_conflicts = [
+        conflict for conflict in conflicts
+        if conflict.get("relationship_id") is not None
+        or "Ordering cycle detected" in conflict.get("explanation", "")
+    ]
+    alternatives = generate_alternatives(events, relationships) if not ordering_conflicts else []
+    analysis_id = save_analysis(status, summary, conflicts, events, relationships, alternatives, location_constraints)
     return redirect(url_for("analysis.results", analysis_id=analysis_id))
 
 
@@ -31,12 +43,13 @@ def results(analysis_id):
     snapshot = get_analysis_snapshot(run_record)
     events = snapshot["events"]
     relationships = snapshot["relationships"]
+    location_constraints = snapshot.get("location_constraints", [])
     alternatives = snapshot["alternatives"]
     names = {int(event["event_id"]): event["description"] for event in events}
     return render_template(
         "analysis/results.html", run=run_record, conflicts=conflicts,
         alternatives=alternatives, event_names=names, events=events,
-        relationships=relationships
+        relationships=relationships, location_constraints=location_constraints
     )
 
 
@@ -53,6 +66,7 @@ def export(analysis_id):
         "summary": run_record["summary"],
         "events": snapshot["events"],
         "relationships": snapshot["relationships"],
+        "location_constraints": snapshot.get("location_constraints", []),
         "conflicts": [dict(conflict) for conflict in conflicts],
         "candidate_alternative_orders": snapshot["alternatives"],
         "note": "Computational analysis only; this output is not a conclusion about guilt or evidence reliability."
