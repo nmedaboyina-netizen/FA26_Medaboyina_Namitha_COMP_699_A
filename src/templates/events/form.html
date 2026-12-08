@@ -1,10 +1,20 @@
-{% extends "base.html" %}{% block content %}<h2>{{ page_title }}</h2>
+{% extends "base.html" %}
+{% block content %}
+<h2>{{ page_title }}</h2>
 <form method="post" class="panel">
-<label>Description<input name="description" required value="{{ event.description if event else '' }}"></label>
-<label>Start time<input type="datetime-local" name="start_time" required value="{{ event.start_time[:16] if event else '' }}"></label>
-<label>End time<input type="datetime-local" name="end_time" required value="{{ event.end_time[:16] if event else '' }}"></label>
-<label>Location<input name="location" required value="{{ event.location if event else '' }}"></label>
+<label>Description<input name="description" required maxlength="500" value="{{ event.description if event else '' }}"></label>
+<label>Recorded start time<input type="datetime-local" name="start_time" required value="{{ event.start_time[:16] if event else '' }}"></label>
+<label>Recorded end time<input type="datetime-local" name="end_time" required value="{{ event.end_time[:16] if event else '' }}"></label>
+<h3>Optional estimated time range</h3>
+<p class="muted">Leave these fields blank when the recorded timestamp is exact. If supplied, the recorded time must fall within the range.</p>
+<label>Earliest possible start<input type="datetime-local" name="start_earliest" value="{{ event.start_earliest[:16] if event and event.start_earliest else '' }}"></label>
+<label>Latest possible start<input type="datetime-local" name="start_latest" value="{{ event.start_latest[:16] if event and event.start_latest else '' }}"></label>
+<label>Earliest possible end<input type="datetime-local" name="end_earliest" value="{{ event.end_earliest[:16] if event and event.end_earliest else '' }}"></label>
+<label>Latest possible end<input type="datetime-local" name="end_latest" value="{{ event.end_latest[:16] if event and event.end_latest else '' }}"></label>
+<label>Location<input name="location" required maxlength="250" value="{{ event.location if event else '' }}"></label>
 <label>Duration (minutes)<input type="number" min="0" step="0.1" name="duration_minutes" required value="{{ event.duration_minutes if event else '0' }}"></label>
-<label>Source type<select name="source_type">{% for s in ['Observation','Surveillance','Phone Record','Movement','Witness','Other'] %}
+<label>Source type<select name="source_type">{% for s in ['Observation','Surveillance','Phone Record','Movement','Witness','NIBRS','Other'] %}
 <option {% if event and event.source_type==s %}selected{% endif %}>{{s}}</option>{% endfor %}</select></label>
-<button>Save event</button></form>{% endblock %}
+<button>Save event</button>
+</form>
+{% endblock %}
