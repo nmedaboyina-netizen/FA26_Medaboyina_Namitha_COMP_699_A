@@ -2,20 +2,22 @@
 {% block title %}Dashboard | Forensic Timeline Analyzer{% endblock %}
 {% block content %}
 <section class="hero">
-  <div><p class="eyebrow">WEEK 3 · INITIAL WORKING SYSTEM</p><h2>Forensic Timeline Dashboard</h2>
-  <p>Record evidence events, define ordering constraints, and check whether the recorded timeline satisfies those rules.</p></div>
+  <div><p class="eyebrow">FINAL IMPLEMENTATION · LOCAL ANALYSIS TOOL</p><h2>Forensic Timeline Dashboard</h2>
+  <p>Record evidence events, define time-order and location rules, and check the timeline for supported conflicts.</p></div>
   <a class="button" href="{{ url_for('events.add') }}">＋ Add evidence event</a>
 </section>
 <div class="stats">
   <div class="stat"><strong>{{ events|length }}</strong><span>Evidence events</span></div>
-  <div class="stat"><strong>{{ relationships|length }}</strong><span>BEFORE constraints</span></div>
+  <div class="stat"><strong>{{ (relationships|length) + (location_constraints|length) }}</strong><span>Saved constraints</span></div>
   <div class="stat"><strong>{{ latest.status if latest else 'Not run' }}</strong><span>Latest analysis</span></div>
 </div>
 <section class="panel wide">
   <h3>End-to-end workflow</h3>
-  <ol class="workflow"><li>Add events</li><li>Define BEFORE rules</li><li>Run analysis</li><li>Review results</li></ol>
+  <ol class="workflow"><li>Add events</li><li>Define constraints</li><li>Run analysis</li><li>Review results</li></ol>
   <div class="actions">
     <a class="button" href="{{ url_for('events.list_page') }}">Manage events</a>
+    <a class="button secondary" href="{{ url_for('events.timeline_page') }}">View timeline</a>
+    <a class="button secondary" href="{{ url_for('analysis.history') }}">Analysis history</a>
     <a class="button secondary" href="{{ url_for('constraints.index') }}">Manage constraints</a>
     <form method="post" action="{{ url_for('analysis.run') }}"><button>Run timeline analysis</button></form>
   </div>
@@ -24,7 +26,7 @@
 <section class="panel wide">
   <h3>Try the working demonstration</h3>
   <p>Load three synthetic events and two valid ordering rules. Then run analysis. You can edit an event to create a conflict and run analysis again.</p>
-  <form method="post" action="{{ url_for('demo.load_demo') }}"><button>Load sample demonstration data</button></form>
+  <form method="post" action="{{ url_for('demo.load_demo') }}"><button name="scenario" value="consistent">Load sample demonstration data</button> <button name="scenario" value="conflicting">Load conflicting demonstration</button></form>
 </section>
 {% endif %}
 <section class="panel wide">

@@ -1,6 +1,34 @@
-{% extends "base.html" %}{% block content %}<h2>Data Import and Export</h2>
-<p>CSV required columns: description, start_time, end_time, location, duration_minutes. Optional: source_type.</p>
-<form method="post" enctype="multipart/form-data" action="{{ url_for('datasets.import_data') }}" class="panel">
-<input type="file" name="file" accept=".csv,.json" required><button>Import file</button></form>
+{% extends "base.html" %}
+{% block title %}Data Import and Export | Forensic Timeline Analyzer{% endblock %}
+{% block content %}
+<h2>Data Import and Export</h2>
+<section class="panel">
+<h3>Import evidence events (CSV or JSON)</h3>
+<p>CSV required columns: <code>description</code>, <code>start_time</code>, <code>end_time</code>, <code>location</code>, <code>duration_minutes</code>. Optional: <code>source_type</code>, <code>start_earliest</code>, <code>start_latest</code>, <code>end_earliest</code>, <code>end_latest</code>.</p>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('datasets.import_data') }}">
+<label>Choose CSV or JSON file<input type="file" name="file" accept=".csv,.json" required></label>
+<button>Import evidence events</button>
+</form>
+</section>
+<section class="panel">
+<h3>Import selected NIBRS CSV records</h3>
+<p>Map the source file's actual column names below. The importer requires incident date, incident hour, and location. It does not invent missing timestamps, duration, or location data. Converted incident times are point timestamps, not verified event durations.</p>
+<form method="post" enctype="multipart/form-data" action="{{ url_for('datasets.import_nibrs') }}">
+<label>NIBRS CSV file<input type="file" name="file" accept=".csv" required></label>
+<div class="form-grid">
+<label>Incident date column<input name="incident_date_field" required placeholder="e.g. IncidentDate"></label>
+<label>Incident hour column<input name="incident_hour_field" required placeholder="e.g. IncidentHour"></label>
+<label>Offense description column (optional)<input name="offense_field" placeholder="e.g. OffenseDescription"></label>
+<label>Location type column<input name="location_field" required placeholder="e.g. LocationType"></label>
+<label>Incident ID column (optional)<input name="incident_id_field" placeholder="e.g. IncidentID"></label>
+</div>
+<button>Transform and import mapped NIBRS rows</button>
+</form>
+</section>
+<section class="panel">
+<h3>Export evidence events</h3>
+<p>Download the current event records, including estimated time bounds where supplied.</p>
 <p><a class="button" href="{{ url_for('datasets.export_data',kind='csv') }}">Export CSV</a>
-<a class="button" href="{{ url_for('datasets.export_data',kind='json') }}">Export JSON</a></p>{% endblock %}
+<a class="button secondary" href="{{ url_for('datasets.export_data',kind='json') }}">Export JSON</a></p>
+</section>
+{% endblock %}

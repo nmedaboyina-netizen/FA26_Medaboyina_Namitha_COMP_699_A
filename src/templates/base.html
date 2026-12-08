@@ -5,7 +5,9 @@
 <body><header><h1>Forensic Timeline Analyzer</h1><nav>
 <a href="{{ url_for('dashboard.index') }}">Dashboard</a>
 <a href="{{ url_for('events.list_page') }}">Evidence Events</a>
+<a href="{{ url_for('events.timeline_page') }}">Timeline</a>
 <a href="{{ url_for('constraints.index') }}">Constraints</a>
+<a href="{{ url_for('analysis.history') }}">Analysis History</a>
 <a href="{{ url_for('datasets.index') }}">Import / Export</a></nav></header>
 <main>{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}
 <div class="message {{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
