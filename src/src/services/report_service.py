@@ -2,17 +2,19 @@ import json
 from src.database.db import get_db
 
 
-def save_analysis(status, summary, conflicts, events=None, relationships=None, alternatives=None):
-    """Save the result and an immutable copy of the inputs used for this run."""
+def save_analysis(status, summary, conflicts, events=None, relationships=None,
+                  alternatives=None, location_constraints=None):
     db = get_db()
     cur = db.execute(
         """INSERT INTO analysis_runs
-           (status, summary, event_snapshot, relationship_snapshot, alternatives_snapshot)
-           VALUES (?, ?, ?, ?, ?)""",
+           (status, summary, event_snapshot, relationship_snapshot,
+            alternatives_snapshot, location_snapshot)
+           VALUES (?, ?, ?, ?, ?, ?)""",
         (status, summary,
          json.dumps([dict(row) for row in (events or [])]),
          json.dumps([dict(row) for row in (relationships or [])]),
-         json.dumps(alternatives or []))
+         json.dumps(alternatives or []),
+         json.dumps([dict(row) for row in (location_constraints or [])]))
     )
     analysis_id = cur.lastrowid
     for conflict in conflicts:
@@ -23,6 +25,7 @@ def save_analysis(status, summary, conflicts, events=None, relationships=None, a
             (analysis_id, conflict.get("relationship_id"), conflict.get("event_id_1"),
              conflict.get("event_id_2"), conflict["explanation"])
         )
+    db.execute("UPDATE analysis_runs SET conflict_snapshot=? WHERE analysis_id=?", (json.dumps(conflicts), analysis_id))
     db.commit()
     return analysis_id
 
@@ -33,22 +36,25 @@ def get_analysis(analysis_id):
     conflicts = db.execute(
         "SELECT * FROM analysis_conflicts WHERE analysis_id=? ORDER BY conflict_id", (analysis_id,)
     ).fetchall()
+    if run is not None and run["conflict_snapshot"] is not None:
+        conflicts = json.loads(run["conflict_snapshot"])
     return run, conflicts
 
 
 def get_analysis_snapshot(run):
-    """Read the exact input state saved for a run; support older database records."""
     if run is None:
-        return {"events": [], "relationships": [], "alternatives": []}
+        return {"events": [], "relationships": [], "alternatives": [], "location_constraints": []}
     keys = set(run.keys())
     if "event_snapshot" not in keys or not run["event_snapshot"]:
-        from src.services.event_service import list_events
-        from src.services.constraint_service import get_relationships
-        return {"events": [dict(x) for x in list_events()],
-                "relationships": [dict(x) for x in get_relationships()],
-                "alternatives": []}
+        return {"events": [], "relationships": [], "alternatives": [], "location_constraints": []}
     return {
         "events": json.loads(run["event_snapshot"] or "[]"),
         "relationships": json.loads(run["relationship_snapshot"] or "[]"),
-        "alternatives": json.loads(run["alternatives_snapshot"] or "[]")
+        "alternatives": json.loads(run["alternatives_snapshot"] or "[]"),
+        "location_constraints": json.loads(run["location_snapshot"] or "[]")
+            if "location_snapshot" in keys else []
     }
+
+
+def list_analysis_runs():
+    return get_db().execute("SELECT * FROM analysis_runs ORDER BY analysis_id DESC").fetchall()
