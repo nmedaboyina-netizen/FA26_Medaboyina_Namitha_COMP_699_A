@@ -3,6 +3,10 @@ CREATE TABLE IF NOT EXISTS evidence_events (
  description TEXT NOT NULL,
  start_time TEXT NOT NULL,
  end_time TEXT NOT NULL,
+ start_earliest TEXT,
+ start_latest TEXT,
+ end_earliest TEXT,
+ end_latest TEXT,
  location TEXT NOT NULL,
  duration_minutes REAL NOT NULL CHECK(duration_minutes >= 0),
  source_type TEXT NOT NULL DEFAULT 'Other',
@@ -18,6 +22,15 @@ CREATE TABLE IF NOT EXISTS event_relationships (
  CHECK(event_id_1 <> event_id_2),
  UNIQUE(event_id_1,event_id_2,relationship_type)
 );
+CREATE TABLE IF NOT EXISTS location_constraints (
+ location_constraint_id INTEGER PRIMARY KEY AUTOINCREMENT,
+ event_id_1 INTEGER NOT NULL REFERENCES evidence_events(event_id) ON DELETE CASCADE,
+ event_id_2 INTEGER NOT NULL REFERENCES evidence_events(event_id) ON DELETE CASCADE,
+ constraint_type TEXT NOT NULL CHECK(constraint_type IN ('SAME_LOCATION','DIFFERENT_LOCATION')),
+ description TEXT DEFAULT '',
+ CHECK(event_id_1 <> event_id_2),
+ UNIQUE(event_id_1,event_id_2,constraint_type)
+);
 CREATE TABLE IF NOT EXISTS analysis_runs (
  analysis_id INTEGER PRIMARY KEY AUTOINCREMENT,
  analysis_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -25,7 +38,8 @@ CREATE TABLE IF NOT EXISTS analysis_runs (
  summary TEXT NOT NULL,
  event_snapshot TEXT NOT NULL DEFAULT '[]',
  relationship_snapshot TEXT NOT NULL DEFAULT '[]',
- alternatives_snapshot TEXT NOT NULL DEFAULT '[]'
+ alternatives_snapshot TEXT NOT NULL DEFAULT '[]',
+ location_snapshot TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE IF NOT EXISTS analysis_conflicts (
  conflict_id INTEGER PRIMARY KEY AUTOINCREMENT,
