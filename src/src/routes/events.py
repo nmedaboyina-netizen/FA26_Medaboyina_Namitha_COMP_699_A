@@ -2,6 +2,11 @@ from flask import Blueprint,render_template,request,redirect,url_for,flash,abort
 from src.models.evidence_event import validate_event
 from src.services import event_service
 bp=Blueprint("events",__name__,url_prefix="/events")
+@bp.get("/timeline")
+def timeline_page():
+    return render_template("events/timeline.html", events=event_service.list_events())
+
+
 @bp.get("/")
 def list_page():
     return render_template("events/list.html",events=event_service.list_events())

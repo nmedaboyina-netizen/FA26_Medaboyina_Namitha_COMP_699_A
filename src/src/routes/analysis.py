@@ -1,4 +1,6 @@
 import json
+import csv
+import io
 from flask import Blueprint, render_template, redirect, url_for, abort, Response
 from src.services.event_service import list_events
 from src.services.constraint_service import get_relationships
@@ -21,7 +23,7 @@ def run():
     relationships = [dict(row) for row in get_relationships()]
     location_constraints = [dict(row) for row in get_location_constraints()]
     conflicts = analyze(events, relationships, location_constraints)
-    status = "INCONSISTENT" if conflicts else "CONSISTENT"
+    status = "INCONSISTENT" if conflicts else ("CONSISTENT" if events else "NO DATA")
     summary = f"Checked {len(events)} evidence events, {len(relationships)} BEFORE rules, and {len(location_constraints)} location rules."
     if not events:
         summary += " Add evidence events before relying on an analysis result."
@@ -30,7 +32,7 @@ def run():
         if conflict.get("relationship_id") is not None
         or "Ordering cycle detected" in conflict.get("explanation", "")
     ]
-    alternatives = generate_alternatives(events, relationships) if not ordering_conflicts else []
+    alternatives = generate_alternatives(events, relationships) if events and not conflicts else []
     analysis_id = save_analysis(status, summary, conflicts, events, relationships, alternatives, location_constraints)
     return redirect(url_for("analysis.results", analysis_id=analysis_id))
 
@@ -76,3 +78,19 @@ def export(analysis_id):
         mimetype="application/json",
         headers={"Content-Disposition": f"attachment; filename=timeline_analysis_{analysis_id}.json"}
     )
+
+
+@bp.get("/<int:analysis_id>/export/csv")
+def export_csv(analysis_id):
+    run, conflicts = get_analysis(analysis_id)
+    if run is None:
+        abort(404)
+    snapshot = get_analysis_snapshot(run)
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["analysis_id", "status", "record_type", "details_json"])
+    writer.writerow([analysis_id, run["status"], "summary", json.dumps(run["summary"])])
+    for kind, records in {**snapshot, "conflicts": conflicts}.items():
+        for record in records:
+            writer.writerow([analysis_id, run["status"], kind, json.dumps(dict(record) if hasattr(record, "keys") else record)])
+    return Response(output.getvalue(), mimetype="text/csv", headers={"Content-Disposition": f"attachment; filename=timeline_analysis_{analysis_id}.csv"})

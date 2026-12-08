@@ -1,4 +1,4 @@
-from flask import Blueprint, flash, redirect, url_for
+from flask import Blueprint, flash, redirect, url_for, request
 from src.database.db import get_db
 
 bp = Blueprint("demo", __name__, url_prefix="/demo")
@@ -27,6 +27,8 @@ def load_demo():
     db.execute("""INSERT INTO event_relationships
         (event_id_1,event_id_2,relationship_type,description)
         VALUES (?,?,'BEFORE','Entry precedes departure')""", (event_ids[1], event_ids[2]))
+    if request.form.get("scenario") == "conflicting":
+        db.execute("UPDATE evidence_events SET start_time=?, end_time=? WHERE event_id=?", ("2026-01-10T09:05", "2026-01-10T09:15", event_ids[1]))
     db.commit()
     flash("Three sample evidence events and two BEFORE constraints were loaded. Run timeline analysis to test the complete workflow.", "success")
     return redirect(url_for("dashboard.index"))
