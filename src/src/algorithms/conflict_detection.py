@@ -23,8 +23,8 @@ def analyze(events, relationships, location_constraints=None):
                 "relationship_id": int(rel["relationship_id"]),
                 "event_id_1": a_id, "event_id_2": b_id,
                 "explanation": (
-                    f"BEFORE rule violated: Event {a_id} may end as late as {latest_end}, "
-                    f"but Event {b_id} may start as early as {earliest_start}. "
+                    f"BEFORE rule violated: Event {a_id} has a latest possible end of {latest_end}, "
+                    f"but Event {b_id} has an earliest possible start of {earliest_start}. "
                     "The first event must finish at or before the second event starts."
                 )
             })
