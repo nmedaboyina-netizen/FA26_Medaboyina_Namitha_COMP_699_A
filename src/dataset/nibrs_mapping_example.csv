@@ -1,0 +1,3 @@
+IncidentID,IncidentDate,IncidentHour,OffenseDescription,LocationType
+DEMO-001,2026-01-10,0930,Theft,Retail store
+DEMO-002,2026-01-10,1015,Property damage,Parking area
