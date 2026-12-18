@@ -1,518 +1,483 @@
+<div align="center">
+  <h1>Forensic Timeline Consistency and Evidence Constraint Analyzer</h1>
+  <p><strong>A local evidence management and explainable timeline analysis workspace</strong></p>
+  <p>Python · Flask · SQLite · NetworkX</p>
+  <p>
+    <a href="#quick-start">Quick Start</a> ·
+    <a href="#core-features">Features</a> ·
+    <a href="#live-demonstration">Live Demo</a> ·
+    <a href="#screenshots">Screenshots</a> ·
+    <a href="#testing-and-evaluation">Testing</a>
+  </p>
+  <p><strong>Namitha Meda Boyina</strong><br>
+</div>
 
-# Forensic Timeline Consistency and Evidence Constraint Analyzer
+---
 
-## 1. Project Overview
+![Forensic Timeline Analyzer dashboard](docs/screenshots/dashboard.png)
 
-The Forensic Timeline Consistency and Evidence Constraint Analyzer is a
-Python-based web application designed to organize forensic evidence events
-and check whether their timelines are consistent with defined constraints.
+## Project overview
 
-Forensic investigators may need to compare evidence records containing
-timestamps, estimated time ranges, locations, durations, and relationships
-between events. Checking these details manually can make contradictions
-difficult to identify.
+Forensic evidence often arrives as separate records with different timestamps, durations, locations and sources. Reviewing those records manually can make it difficult to establish a consistent sequence of events or identify contradictions between related evidence.
 
-This project aims to provide a system that organizes evidence events,
-checks temporal and other supported constraints, identifies potential
-conflicts, and generates alternative timelines when valid solutions exist.
+The **Forensic Timeline Consistency and Evidence Constraint Analyzer** brings these records into a single browser-based workspace. Users can organize evidence, define relationships between events, check the timeline against explicit rules, review conflicts and preserve analysis results for later examination.
 
-The application will be developed using Python, Flask, HTML, CSS, and SQLite.
-It will run locally on a standard computer and will not require specialized
-hardware or private forensic case databases.
+The project combines deterministic constraint checking with graph-based event ordering. It explains why a rule has been violated and presents candidate event sequences without automatically changing the original evidence.
 
-## 2. Project Objectives
+### Objectives and benefits
 
-The main objectives are to:
+- Keep evidence events and related constraints organized in a persistent local database.
+- Detect temporal, duration, location-label and circular-ordering conflicts.
+- Support uncertain timestamps through optional estimated time bounds.
+- Make analysis results understandable, reproducible and easy to review.
+- Exchange structured evidence and analysis results using portable CSV and JSON files.
 
-- Organize evidence events in a structured format.
-- Allow users to add, view, edit, and delete evidence events.
-- Store timestamps, estimated time ranges, locations, and durations.
-- Represent relationships between evidence events as a graph.
-- Define and validate constraints between events.
-- Detect potential inconsistencies in incident timelines.
-- Identify the evidence events and constraints involved in detected conflicts.
-- Generate alternative timelines that satisfy supported constraints.
-- Display timeline information and analysis results.
-- Import and export evidence data using CSV and JSON files.
-- Test the algorithms using synthetic forensic datasets.
-- Demonstrate data processing using selected public NIBRS records.
+### Intended users
 
-The system focuses on computational timeline consistency. It will not
-determine guilt, innocence, or the reliability of real-world evidence.
+| User | Main purpose |
+| --- | --- |
+| Forensic analysts and investigators | Organize event records and identify inconsistencies requiring further review. |
+| Digital evidence researchers | Explore relationships and evaluate controlled event reconstruction scenarios. |
+| Students and educators | Demonstrate temporal reasoning, graph algorithms and evidence analysis with synthetic data. |
 
-## 3. Intended Users
+> **Scope:** This is an academic research prototype for computational consistency checking. It does not determine guilt or innocence, verify evidence authenticity, or replace professional investigative judgment.
 
-### Forensic Investigators
+## Core features
 
-Investigators will enter evidence events, define relationships, run timeline
-analysis, review conflicts, and examine alternative timelines.
+| Feature | What it provides |
+| --- | --- |
+| Investigation dashboard | Evidence and constraint counts, latest analysis status, shortcuts and built-in demonstrations. |
+| Evidence event management | Add, view, edit and delete records with descriptions, start/end times, durations, locations and source types. |
+| Timestamp validation | Reject malformed or reversed times, invalid bounds and negative or non-finite durations. |
+| Estimated time ranges | Record optional earliest/latest start and end times without discarding the recorded timestamps. |
+| Temporal constraints | Define `BEFORE` relationships between saved events. |
+| Location constraints | Define `SAME_LOCATION` and `DIFFERENT_LOCATION` relationships using entered location labels. |
+| Conflict detection | Report violated rules, duration discrepancies and directed ordering cycles with explanations. |
+| Candidate event orders | Generate up to five graph-based event orders for supported consistent scenarios. |
+| Timeline Explorer | Display evidence chronologically by recorded start time. |
+| Analysis history | Reopen saved runs and review the event, constraint, conflict and candidate-order snapshots used at analysis time. |
+| Import and export | Import and export evidence as CSV/JSON; download individual analysis reports as CSV/JSON. |
+| NIBRS transformation | Map selected NIBRS-format CSV columns to the internal evidence-event structure. |
+| Persistent storage | Store evidence, rules and analysis results in SQLite across application restarts. |
 
-### Forensic Analysts
+## Technical approach
 
-Analysts will examine constraint violations, review affected event records,
-and compare the alternative timelines produced by the system.
+The analysis engine uses explicit rules and a directed event relationship graph. Events become graph nodes, while `BEFORE` relationships become directed edges. NetworkX checks the graph for cycles and enumerates candidate topological orders.
 
-### System Administrator
+| Check | Implemented logic |
+| --- | --- |
+| Event ordering | The latest possible end of A must be at or before the earliest possible start of B. Recorded timestamps are used when those bounds are absent. |
+| Duration | Flag a discrepancy when the absolute difference between recorded duration and elapsed timestamp duration exceeds one minute. |
+| Same location | Compare normalized location labels and require equality. |
+| Different location | Compare normalized location labels and require inequality. |
+| Circular ordering | Detect cycles in the directed BEFORE graph. |
+| Candidate ordering | For consistent inputs of at most 100 events, enumerate at most five orders respecting BEFORE rules and recorded start-time precedence. |
 
-If administrative functionality is implemented, the administrator will
-manage application configuration and support database maintenance.
+An analysis returns **CONSISTENT**, **INCONSISTENT**, or **NO DATA**. A consistent result means the supported checks found no violation; it is not independent proof of what occurred. The conservative time-bound check flags uncertainty that prevents guaranteed ordering, rather than solving all possible timestamp assignments.
 
-### External Data Sources
+The distinctive part of the project is the combination of explainable rules, graph-based ordering, estimated time bounds and historical analysis snapshots in one workspace. The current implementation does **not** use a trained AI or ML model. The ML classifier module is a placeholder for future development.
 
-Public datasets, including selected National Incident-Based Reporting System
-(NIBRS) records, may be transformed into the event format used by the
-application.
+## Architecture
 
-## 4. Technology Stack
+The application follows a layered, local client–server architecture. Flask handles browser requests, Python modules validate and process data, NetworkX supports graph analysis, and SQLite stores records and results.
 
-| Technology | Purpose |
-|---|---|
-| Python | Main programming language and analysis logic |
-| Flask | Web application framework |
-| HTML | Page structure and forms |
-| CSS | Page styling and layout |
-| Jinja | Dynamic HTML template rendering |
-| SQLite | Local relational database |
-| NetworkX | Graph representation of event relationships |
-| python-constraint | Constraint-solving support |
-| Pandas | Data cleaning and transformation |
-| NumPy | Numerical calculations where required |
-| datetime | Timestamp and time-range handling |
-| CSV | Tabular data import and export |
-| JSON | Structured data import and export |
-| pytest | Automated testing |
-| Visual Studio Code | Development environment |
-
-The application will use HTML forms and server-rendered pages. No custom
-JavaScript is planned. Timeline visualizations must use static or
-server-generated output when necessary to preserve this requirement.
-
-Machine learning is optional. The primary analysis will use explicit rules,
-graph algorithms, and constraint-solving techniques.
-
-## 5. System Architecture
-
-The application is organized into the following layers.
-
-### Presentation Layer
-
-Provides HTML pages and CSS styling for evidence management, constraint
-management, timeline analysis, and reports.
-
-### Flask Application Layer
-
-Receives user requests, validates submitted forms, calls application
-services, and returns rendered HTML pages.
-
-### Evidence Management Layer
-
-Handles evidence-event creation, retrieval, editing, deletion, and validation.
-
-### Constraint Analysis Layer
-
-Represents event relationships and evaluates temporal, location, duration,
-and ordering constraints supported by the application.
-
-### Data Processing Layer
-
-Imports, validates, transforms, and exports CSV and JSON records. It may also
-transform selected public NIBRS records into the application's event format.
-
-### Visualization and Reporting Layer
-
-Displays analysis summaries, potential conflicts, affected event identifiers,
-and available alternative timelines.
-
-### Database Layer
-
-Uses SQLite to store evidence events, relationships, constraints, and
-analysis records.
-
-## 6. Planned Source Tree
-
-The following structure describes the intended organization of the project.
-Files and features should be marked as implemented only after they have been
-created and tested.
-
-```text
-forensic_timeline_analyzer/
-├── app.py
-├── config.py
-├── requirements.txt
-├── README.md
-├── instance/
-│   └── forensic_timeline.db
-├── src/
-│   ├── __init__.py
-│   ├── database/
-│   │   ├── db.py
-│   │   └── schema.sql
-│   ├── models/
-│   │   └── evidence_event.py
-│   ├── routes/
-│   │   ├── dashboard.py
-│   │   ├── events.py
-│   │   ├── constraints.py
-│   │   ├── analysis.py
-│   │   └── datasets.py
-│   ├── services/
-│   │   ├── event_service.py
-│   │   ├── graph_service.py
-│   │   ├── constraint_service.py
-│   │   ├── conflict_service.py
-│   │   ├── timeline_service.py
-│   │   └── report_service.py
-│   ├── algorithms/
-│   │   ├── temporal_checks.py
-│   │   ├── location_checks.py
-│   │   ├── conflict_detection.py
-│   │   └── alternative_timelines.py
-│   ├── data_processing/
-│   │   ├── csv_importer.py
-│   │   ├── json_importer.py
-│   │   └── nibrs_transformer.py
-│   └── ml/
-│       └── event_classifier.py
-├── templates/
-│   ├── base.html
-│   ├── dashboard.html
-│   ├── events/
-│   │   ├── list.html
-│   │   ├── add.html
-│   │   └── edit.html
-│   ├── constraints/
-│   │   └── list.html
-│   ├── analysis/
-│   │   ├── results.html
-│   │   ├── conflicts.html
-│   │   └── alternatives.html
-│   └── reports/
-│       └── detail.html
-├── static/
-│   └── css/
-│       └── style.css
-├── datasets/
-│   ├── synthetic/
-│   └── samples/
-└── tests/
-    ├── test_events.py
-    ├── test_constraints.py
-    ├── test_conflicts.py
-    └── test_alternative_timelines.py
+```mermaid
+flowchart TD
+    U["User / Web browser"] <--> P["Presentation: HTML, CSS, Jinja, JavaScript"]
+    P <--> R["Flask routes"]
+    R <--> S["Application services and event validation"]
+    R --> A["Timeline analysis engine"]
+    S <--> D[("SQLite database")]
+    S <--> I["CSV / JSON and NIBRS processing"]
+    A --> G["NetworkX graph algorithms"]
+    A --> T["Temporal, duration and location checks"]
+    G --> O["Conflict results and candidate orders"]
+    T --> O
+    O --> S
+    O --> R
 ```
 
-## 7. Source Code Responsibilities
+### Technology stack
 
-| File or directory | Responsibility |
-|---|---|
-| `app.py` | Starts and configures the Flask application |
-| `config.py` | Stores application settings |
-| `requirements.txt` | Lists Python dependencies |
-| `src/database/` | Database connections and schema |
-| `src/models/` | Evidence-event data structures |
-| `src/routes/` | Flask routes and request handling |
-| `src/services/` | Application business logic |
-| `src/algorithms/` | Constraint checking and timeline algorithms |
-| `src/data_processing/` | Data import, transformation, and export |
-| `src/ml/` | Optional event-description classification |
-| `templates/` | HTML templates |
-| `static/css/` | CSS stylesheets |
-| `datasets/synthetic/` | Synthetic test scenarios |
-| `datasets/samples/` | Small sample import files |
-| `tests/` | Automated tests |
+| Layer | Technology |
+| --- | --- |
+| Programming language | Python 3 |
+| Web framework | Flask 3.x |
+| Presentation | HTML5, CSS, Jinja templates, lightweight JavaScript |
+| Database | SQLite through Python's built-in `sqlite3` |
+| Graph processing | NetworkX 3.x |
+| Data interchange | CSV, JSON |
+| Automated testing | pytest 8.x |
+| Development and version control | Visual Studio Code, Git, GitHub |
+| Deployment | Local Flask web application on a desktop or laptop |
 
-## 8. Functional Requirements
+No external API key, cloud account or separate database installation is required for local execution.
 
-The planned system will support the following functions:
+## Quick start
 
-1. Add, view, edit, and delete evidence events.
-2. Record event descriptions, timestamps, estimated time ranges, locations,
-   and durations.
-3. Define relationships between evidence events.
-4. Construct incident timelines from recorded events.
-5. Check event ordering and supported temporal constraints.
-6. Detect potential conflicts and identify affected event records.
-7. Generate alternative timelines when valid solutions exist.
-8. Display timelines and analysis results.
-9. Import evidence records from CSV and JSON files.
-10. Export evidence records and analysis results.
-11. Load synthetic datasets for testing.
-12. Transform selected NIBRS records into the application's event format.
-13. Display analysis reports and explanations of violated constraints.
-14. Validate inputs before saving or analyzing records.
-15. Keep original evidence records separate from generated alternatives.
+### 1. Prerequisites
 
-These functions describe the intended system. Their implementation status
-must be confirmed during development.
+- A Windows, macOS or Linux computer with a modern web browser.
+- Python 3.13 recommended; Python 3.12 is also a reasonable setup choice. Install Python from [python.org](https://www.python.org/downloads/) if necessary.
+- [Git](https://git-scm.com/downloads) for cloning, or download the repository as a ZIP.
+- [Visual Studio Code](https://code.visualstudio.com/) is recommended for development.
 
-## 9. Database Design
+Use a fresh virtual environment rather than copying an existing `.venv` from another computer. The released dependencies are listed in `requirements.txt`.
 
-SQLite will provide persistent local storage.
+### 2. Download the project
 
-The planned database entities include:
+Clone the GitHub repository:
 
-### Evidence_Event
+```bash
+git clone https://github.com/nmedaboyina-netizen/FA26_Medaboyina_Namitha_COMP_699_A.git
+cd FA26_Medaboyina_Namitha_COMP_699_A
+```
 
-Stores event identifiers, descriptions, start and end times, locations,
-durations, source types, and creation timestamps.
+Alternatively, open the [GitHub repository](https://github.com/nmedaboyina-netizen/FA26_Medaboyina_Namitha_COMP_699_A), select **Code → Download ZIP**, and extract it.
 
-### Event_Relationship
+Open the project folder in VS Code using **File → Open Folder**. Choose the folder containing both `app.py` and `requirements.txt` (if the repository has an outer folder, open its application subfolder).
 
-Stores relationships between two evidence events, including relationship
-types and descriptions.
+Open **Terminal → New Terminal** in VS Code. On Windows, choose PowerShell.
 
-### Constraint
+### 3. Install and run on Windows (PowerShell)
 
-Stores supported constraint types, affected event identifiers, operators,
-expected values, and descriptions.
-
-### Analysis_Run
-
-Stores the time and status of an analysis and a summary of its results.
-
-### Analysis_Conflict
-
-Stores detected conflicts, related analysis identifiers, violated
-constraints, affected event identifiers, and explanations.
-
-### Alternative_Timeline
-
-Stores proposed alternative event assignments and their validation status.
-
-Primary keys and foreign keys will be used to maintain database integrity.
-Python validation will check event time ranges and other input requirements.
-
-The SQLite database file may be created when the application initializes.
-The schema script should be maintained so that the database can be recreated.
-
-## 10. Installation and Setup
-
-### Prerequisites
-
-Install the following software:
-
-- Python 3.11 or another version supported by the selected dependencies.
-- Visual Studio Code.
-- Python extension for Visual Studio Code.
-- Git, if the project is managed in a Git repository.
-
-Verify Python installation:
+Check installed Python versions and verify the entry point:
 
 ```powershell
-python --version
+py -0p
+Get-ChildItem app.py, requirements.txt
 ```
 
-### Step 1: Open the Project
-
-Open the `forensic_timeline_analyzer` folder in Visual Studio Code.
-
-Open a terminal and confirm that the terminal is in the project root.
-
-### Step 2: Create a Virtual Environment
-
-On Windows PowerShell:
+Create a new virtual environment, install dependencies, and start the application:
 
 ```powershell
-py -m venv .venv
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe app.py
 ```
 
-Activate it:
+If using Python 3.12, replace `py -3.13` with `py -3.12`. These commands call the virtual environment's interpreter directly, so activation and PowerShell execution-policy changes are not required.
+
+<details>
+<summary>Optional: activate the virtual environment</summary>
 
 ```powershell
-.venv\Scripts\Activate.ps1
-```
-
-If activation is blocked by the terminal's execution policy, use an
-approved activation method for your environment.
-
-### Step 3: Install Dependencies
-
-Upgrade pip:
-
-```powershell
-python -m pip install --upgrade pip
-```
-
-Install project dependencies:
-
-```powershell
-pip install -r requirements.txt
-```
-
-An initial `requirements.txt` may contain:
-
-```text
-Flask
-pandas
-numpy
-networkx
-python-constraint2
-pytest
-```
-
-Pin package versions after the application has been installed and tested.
-If a library import differs from its installed package name, follow the
-selected library's documentation and update the dependency list accordingly.
-
-SQLite is included with standard Python installations. The optional machine
-learning extension may require `scikit-learn` if that feature is implemented.
-
-## 11. Running the Application
-
-From the project root, run:
-
-```powershell
+.\.venv\Scripts\Activate.ps1
 python app.py
 ```
 
-If the application starts successfully, Flask will display a local address
-in the terminal. Open that address in your browser. It is commonly:
+If activation is blocked, use the direct interpreter commands above instead.
 
-```text
-http://127.0.0.1:5000/
+</details>
+
+### 4. Install and run on macOS or Linux
+
+From the application folder, using a compatible installed Python 3 interpreter:
+
+```bash
+python3 -m venv .venv
+./.venv/bin/python -m pip install --upgrade pip
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python app.py
 ```
 
-The exact startup command depends on the implemented application entry point.
-The command should be tested and kept consistent with the actual code.
+### 5. Open the application
 
-If the application fails to start:
+Visit **[http://127.0.0.1:5000/](http://127.0.0.1:5000/)** in a browser.
 
-1. Confirm that the virtual environment is activated.
-2. Confirm that the dependencies were installed.
-3. Check that `app.py` exists in the project root.
-4. Check the terminal error message.
-5. Confirm that the Flask application and its registered routes are implemented.
-6. Confirm that the database initialization code and schema file are available.
+The Flask server must remain running in the terminal while using the application. Press **Ctrl+C** in the terminal to stop it.
 
-## 12. Database Initialization
-
-The database helper should connect to:
+The application creates and initializes the SQLite database automatically:
 
 ```text
 instance/forensic_timeline.db
 ```
 
-The schema should be initialized from:
+Evidence and saved analyses remain in the database after the server stops.
+
+### Troubleshooting
+
+| Issue | Resolution |
+| --- | --- |
+| Python launcher or command not found | Install Python, reopen VS Code and check `py -0p` (Windows) or `python3 --version`. |
+| A copied virtual environment references a missing executable | Create a fresh environment with a different name, for example `py -3.13 -m venv .venv_fresh`, and use its interpreter for all install/run commands. |
+| Cannot open `app.py` | Confirm the current terminal folder contains `app.py` and `requirements.txt`; navigate to the application root. |
+| ModuleNotFoundError | Install dependencies using the same environment's Python interpreter that starts the app. |
+| PowerShell activation blocked | Run `.\.venv\Scripts\python.exe app.py` directly after installing dependencies. |
+| Browser cannot connect | Confirm the terminal server is running and use the local address printed by Flask. |
+| Port 5000 already in use | Stop the existing server, or run `python -m flask --app app run --host 127.0.0.1 --port 5001` using the virtual environment's Python and visit port 5001. |
+| Demo buttons not visible | The built-in demo loader requires an empty evidence table. Use a fresh local demo database or add synthetic events manually. Do not delete a database containing needed records. |
+
+## User guide
+
+| Screen | Main actions |
+| --- | --- |
+| Dashboard | View workspace status, load a demo, run timeline analysis. |
+| Evidence Events | Add, edit or delete evidence records. |
+| Timeline Explorer | Inspect the chronological sequence of recorded events. |
+| Constraints | Create or remove BEFORE and location rules. |
+| Analysis Results | Review status, conflict explanations, candidate sequences and report downloads. |
+| Analysis History | Reopen previously saved analysis runs. |
+| Import / Export | Import structured CSV/JSON, map NIBRS records, and download evidence. |
+
+### Evidence entry
+
+Select **Evidence Events → Add evidence event**. Enter the description, recorded start and end, location, duration in minutes and source type. Optional estimated start/end bounds must contain their respective recorded timestamps. Use a common local time basis without timezone offsets.
+
+Select **Save event**, then use **Constraints** to define relationships between saved records. Return to the Dashboard and select **Run timeline analysis**. Review the findings and export the report if needed.
+
+## Live demonstration
+
+Use synthetic records only. The following workflow can be completed in a few minutes.
+
+### Scenario 1 — Consistent timeline
+
+1. Start the application with an empty database.
+2. On the Dashboard, choose **Load sample demonstration data**.
+3. Verify that three events and two BEFORE constraints were created.
+4. Select **Run timeline analysis**.
+
+Expected result: **CONSISTENT**, zero conflicts, and a candidate chronological order.
+
+### Scenario 2 — Temporal conflict
+
+1. Open **Evidence Events** and edit the second built-in sample, `Vehicle enters building`.
+2. Set its start time to `2026-01-10 09:05` and end time to `2026-01-10 09:15`. Keep the duration at 10 minutes.
+3. Save and run analysis again.
+
+Expected result: **INCONSISTENT**. The first sample event ends at 09:10, after the second event begins, violating the saved BEFORE relationship.
+
+Restore the second event to 09:20–09:30 before proceeding.
+
+### Scenario 3 — Location and duration constraints
+
+1. In **Constraints**, add a SAME_LOCATION rule between the first and second built-in events, which have different location labels.
+2. Run analysis and confirm that a location-rule violation is reported.
+3. Delete that demonstration rule. Edit the second event and change its recorded duration from 10 to 15 minutes without changing its start/end times.
+4. Run analysis and confirm that the duration discrepancy is reported.
+5. Restore the duration to 10 minutes and run analysis once more.
+
+Expected result after restoration: **CONSISTENT**.
+
+### Scenario 4 — History, persistence and reports
+
+1. Open **Analysis History** and reopen the earlier inconsistent run.
+2. Confirm that it retains the original analysis inputs and conflict details.
+3. Download the analysis as CSV or JSON.
+4. Open Timeline Explorer, then stop and restart the server.
+5. Verify that saved evidence and analysis history remain available.
+
+## Datasets and data exchange
+
+### Supported evidence format
+
+The regular import accepts CSV files and JSON arrays of event objects. Required CSV headers are shown below.
+
+```csv
+description,start_time,end_time,location,duration_minutes,source_type
+Lab access recorded,2026-12-12T09:00,2026-12-12T09:05,Computer Lab,5,Observation
+Workstation activity,2026-12-12T09:10,2026-12-12T09:20,Computer Lab,10,Other
+```
+
+Equivalent JSON:
+
+```json
+[
+  {
+    "description": "Lab access recorded",
+    "start_time": "2026-12-12T09:00",
+    "end_time": "2026-12-12T09:05",
+    "location": "Computer Lab",
+    "duration_minutes": 5,
+    "source_type": "Observation"
+  }
+]
+```
+
+Optional fields: `source_type`, `start_earliest`, `start_latest`, `end_earliest`, `end_latest`.
+
+Regular evidence import validates the batch before insertion. The uploaded file limit is 5 MiB. Imported events are appended to the workspace; define any needed constraints separately. Importing a previously exported evidence file does not restore analysis history or saved rules.
+
+### Included demonstration datasets
+
+These are synthetic examples supplied with the application, not actual investigative case records.
+
+| File | Purpose |
+| --- | --- |
+| [week3_demo_events.csv](datasets/synthetic/week3_demo_events.csv) | Standard CSV import practice. |
+| [week3_demo_events.json](datasets/synthetic/week3_demo_events.json) | Equivalent JSON import practice. |
+| [consistent_events.json](datasets/synthetic/consistent_events.json) | Example evidence for consistent scenarios. |
+| [conflicting_events.json](datasets/synthetic/conflicting_events.json) | Example evidence for conflict scenarios; add suitable constraints before analysis. |
+| [nibrs_mapping_example.csv](datasets/samples/nibrs_mapping_example.csv) | Two synthetic NIBRS-format records for column mapping. |
+
+### NIBRS dataset transformation
+
+The National Incident-Based Reporting System (NIBRS) is a program of the FBI. This application includes a configurable CSV transformer, not a live connection to an FBI service.
+
+Open **Import / Export → Import selected NIBRS CSV records** and choose `datasets/samples/nibrs_mapping_example.csv`. Enter these column names:
+
+| Mapping field | Column name |
+| --- | --- |
+| Incident date | `IncidentDate` |
+| Incident hour | `IncidentHour` |
+| Offense description (optional) | `OffenseDescription` |
+| Location type | `LocationType` |
+| Incident ID (optional) | `IncidentID` |
+
+Select **Transform and import mapped NIBRS rows**. For the included file, two evidence events should be imported. The converter uses identical start/end timestamps and zero recorded duration as a point-event representation; it does not infer an actual incident duration. Unmappable rows are reported and skipped. For external files, use their actual column names and review applicable data-use terms.
+
+## Screenshots
+
+The following images were captured from the actual application during final project testing.
+
+### Analysis results
+
+![Consistent analysis with event and constraint totals](docs/screenshots/analysis-results.png)
+
+### Timeline Explorer
+
+![Recorded evidence displayed in chronological order](docs/screenshots/timeline-explorer.png)
+
+### NIBRS import and field mapping
+
+![NIBRS CSV mapping form with selected column names](docs/screenshots/nibrs-import.png)
+
+## Project structure
 
 ```text
-src/database/schema.sql
+application root/
+├── app.py                       # Application entry point
+├── config.py                    # Database path and secret-key configuration
+├── requirements.txt             # Python dependencies
+├── src/
+│   ├── __init__.py              # Flask application factory
+│   ├── algorithms/              # Conflict checks and alternative orders
+│   ├── data_processing/         # CSV, JSON and NIBRS transformations
+│   ├── database/                # SQLite connection, schema and initialization
+│   ├── models/                  # Evidence-event validation
+│   ├── routes/                  # Flask request handlers
+│   ├── services/                # Event, constraint, graph and report operations
+│   └── ml/                      # Future classification placeholder
+├── templates/                   # Jinja HTML pages
+├── static/                      # CSS, icons, branding and JavaScript
+├── datasets/
+│   ├── samples/                 # NIBRS-format mapping example
+│   └── synthetic/               # Demonstration evidence files
+├── tests/                       # Automated tests
+├── instance/                    # Local database generated at runtime
+└── docs/screenshots/            # README screenshot assets
 ```
 
-The database initialization code should:
+### Database design
 
-1. Create the instance directory when needed.
-2. Open a SQLite connection.
-3. Enable foreign-key enforcement.
-4. Create the required tables if they do not exist.
-5. Close database connections safely.
+| Table | Responsibility |
+| --- | --- |
+| `evidence_events` | Record event details and estimated timestamp bounds. |
+| `event_relationships` | Store BEFORE relationships between events. |
+| `location_constraints` | Store SAME_LOCATION and DIFFERENT_LOCATION rules. |
+| `analysis_runs` | Preserve analysis status, summary and serialized snapshots. |
+| `analysis_conflicts` | Store conflict explanations and associated references. |
 
-The database should not contain private or sensitive forensic case records.
-Use synthetic records for development and testing.
+The database uses primary and foreign keys with foreign-key enforcement enabled. Initialization and supported additive migrations are handled in `src/database/db.py` using `src/database/schema.sql`.
 
-## 13. Example Analysis Scenario
+### Main service interfaces
 
-A synthetic scenario can be used to demonstrate the central analysis
-functionality.
+These are Flask browser routes rather than a separate public REST API. Form submissions are handled on the server.
 
-Suppose the dataset contains two events:
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/` | Dashboard |
+| GET | `/events/` | List evidence |
+| GET / POST | `/events/add` | Add an event |
+| GET / POST | `/events/<event_id>/edit` | Edit evidence |
+| POST | `/events/<event_id>/delete` | Delete evidence |
+| GET | `/events/timeline` | Timeline Explorer |
+| GET | `/constraints/` | Constraint management |
+| POST | `/constraints/add-before` | Create BEFORE constraint |
+| POST | `/constraints/add-location` | Create location constraint |
+| POST | `/analysis/run` | Execute and save analysis |
+| GET | `/analysis/` | Analysis history |
+| GET | `/analysis/<analysis_id>` | Saved results |
+| GET | `/analysis/<analysis_id>/export` | Analysis JSON download |
+| GET | `/analysis/<analysis_id>/export/csv` | Analysis CSV download |
+| GET | `/data/` | Import / Export screen |
+| POST | `/data/import` | Multipart CSV/JSON upload |
+| POST | `/data/import-nibrs` | Multipart CSV upload with field mapping |
+| GET | `/data/export/csv`, `/data/export/json` | Evidence downloads |
 
-- Event E001: A person is recorded at Location A from 10:00 to 10:20.
-- Event E002: A person is recorded at Location B from 10:10 to 10:30.
+## Testing and evaluation
 
-If the system has a supported rule that the same person cannot be at both
-locations at the same time, it may flag the overlapping time ranges for
-review.
+Run automated tests from the application root after installing the dependencies. The tests use isolated temporary databases.
 
-This example does not automatically establish that either record is false.
-Additional rules, uncertainty, travel time, and other information may affect
-the analysis.
-
-The example is a proposed test scenario, not a claim that the full analysis
-functionality has already been implemented.
-
-## 14. Testing
-
-Automated tests will be written using pytest.
-
-Run the test suite from the project root:
+**Windows PowerShell**
 
 ```powershell
-pytest
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
-The tests should cover:
+**macOS / Linux**
 
-- Valid evidence-event creation.
-- Missing required fields.
-- Invalid timestamps and time ranges.
-- Supported event-ordering constraints.
-- Known conflicting event scenarios.
-- Cases where no conflict should be reported.
-- Alternative timelines that satisfy the supported constraints.
-- CSV and JSON import validation.
+```bash
+./.venv/bin/python -m pytest -v
+```
 
-Tests should use controlled synthetic data with known expected outcomes.
+### Previous final-project evaluation
 
-Only report tests as passed after running them and confirming their results.
+| Metric | Reported result |
+| --- | --- |
+| Automated tests | 27 passed, 0 failed |
+| Test pass rate | 100% |
+| Total test-suite runtime | 3.36 seconds |
+| Final integrated scenario | 7 events, 4 temporal rules, 4 location rules |
+| Conflicts in the final consistent scenario | 0 |
 
-## 15. Data Sources
+These are the documented results from the final project evaluation, not a live GitHub CI status or a new benchmark. Runtime varies by hardware and environment.
 
-### Synthetic Forensic Datasets
+Test coverage includes event CRUD, validation, ordering cycles, duration checks, location rules, alternative ordering, CSV/JSON exchange, NIBRS mapping and saved analysis history. Representative manual scenarios were also used to confirm the browser workflow.
 
-Synthetic data will provide controlled examples of event times, locations,
-relationships, uncertain time ranges, and known contradictions.
+## Configuration, privacy and limitations
 
-These datasets will help verify whether the algorithms produce the expected
-results.
+The default application binds to `127.0.0.1` with debugging disabled. It is designed for local, single-user use; authentication, role-based access control and production-grade chain-of-custody mechanisms are not implemented.
 
-### National Incident-Based Reporting System (NIBRS)
+- Use synthetic or authorized, appropriately de-identified data for demonstrations.
+- Do not commit actual evidence, local SQLite databases, private exports, secrets or virtual environments to the repository.
+- Set `FORENSIC_SECRET_KEY` through the environment instead of using the development default if extending the application beyond local testing.
+- Back up the database before changing versions or resetting demonstrations. An evidence export alone is not a full database backup.
+- Location checks compare text labels only, not coordinates, physical distance or travel feasibility.
+- BEFORE is the supported temporal relationship; the application is not a general temporal-constraint solver.
+- Candidate ordering is bounded and is not a prediction of the most likely real-world timeline.
+- Results are based on the records and rules provided by users. They do not establish authenticity, reliability or guilt.
+- Large-scale performance and production security have not been comprehensively evaluated.
 
-Selected publicly available NIBRS records may be used to demonstrate
-incident-data processing.
+## Future work
 
-The data will need to be examined and transformed into the event format
-supported by the application. Not every NIBRS field will necessarily provide
-the detailed event timestamps or relationships needed for constraint analysis.
+1. Extend temporal reasoning with additional relationship types and more complete uncertainty handling.
+2. Add geographic and travel-time feasibility checks using validated location data.
+3. Improve case separation, authentication, access control and auditability.
+4. Explore optional evidence-description classification with a properly trained and evaluated ML model.
+5. Evaluate larger datasets and improve analytical performance and visualization.
 
-Synthetic records will supplement scenarios that the public data cannot
-represent.
+## Selected references
 
-## Current Design and Development Status
+- Allen, J. F. (1983). Maintaining knowledge about temporal intervals. *Communications of the ACM, 26*(11), 832–843. https://doi.org/10.1145/182.358434
+- Dechter, R., Meiri, I., & Pearl, J. (1991). Temporal constraint networks. *Artificial Intelligence, 49*(1–3), 61–95. https://doi.org/10.1016/0004-3702(91)90006-6
+- Hargreaves, C., & Patterson, J. (2012). An automated timeline reconstruction approach for digital forensic investigations. *Digital Investigation, 9*, S69–S79. https://doi.org/10.1016/j.diin.2012.05.006
 
-### Project Design
-- The application is designed as a web-based forensic timeline analysis system.
-- Python is the main programming language.
-- Flask is used as the web application framework.
-- HTML and CSS are used to develop the user interface.
-- No custom JavaScript is used.
-- SQLite is used for storing evidence events, relationships, and analysis results.
-- The application follows a modular structure with separate routes, services, algorithms, and database components.
-- VS Code is used as the development environment.
+Technology documentation: [Python](https://docs.python.org/3/) · [Flask](https://flask.palletsprojects.com/) · [SQLite](https://www.sqlite.org/docs.html) · [NetworkX](https://networkx.org/documentation/stable/) · [pytest](https://docs.pytest.org/) · [FBI NIBRS](https://www.fbi.gov/how-we-can-help-you/more-fbi-services-and-information/ucr/nibrs)
 
-### Development Progress
-- Created the initial project source structure.
-- Configured the Flask application and application routes.
-- Established SQLite database connectivity and database schema.
-- Developed the main dashboard.
-- Implemented the evidence event entry form.
-- Implemented evidence event listing, editing, and deletion.
-- Added input validation for event descriptions, timestamps, time ranges, locations, and durations.
-- Developed functionality for defining BEFORE relationships between evidence events.
-- Implemented initial temporal constraint checking.
-- Added graph-based event relationship handling using NetworkX.
-- Developed initial timeline consistency analysis.
-- Added conflict reporting functionality.
-- Implemented initial alternative event ordering.
-- Added CSV and JSON import and export functionality in the source code.
-- Created synthetic datasets for consistent and conflicting event scenarios.
-- Added automated test files using pytest.
-- Corrected the Flask template directory configuration so that the dashboard loads successfully.
-- Successfully launched the application locally using Flask.
+## Author and project information
 
+**Namitha Meda Boyina**  
+Rivier University  
+COMP-699-A: Professional Seminar  
+Instructor: Dr. Dave Pitts  
+Fall 2026
 
+Repository: [FA26_Medaboyina_Namitha_COMP_699_A](https://github.com/nmedaboyina-netizen/FA26_Medaboyina_Namitha_COMP_699_A)
 
+Developed as an academic software development project. No separate software license was included in the reviewed project archive; consult the repository owner before redistribution or reuse.
 
+---
 
-
-
-
+<div align="center"><strong>NMEDASOLUTIONS</strong><br>Forensic Timeline Analyzer · Evidence · Constraints · Timeline</div>
