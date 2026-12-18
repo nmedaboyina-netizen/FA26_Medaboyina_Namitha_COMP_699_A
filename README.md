@@ -6,7 +6,6 @@
     <a href="#quick-start">Quick Start</a> ·
     <a href="#core-features">Features</a> ·
     <a href="#live-demonstration">Live Demo</a> ·
-    <a href="#screenshots">Screenshots</a> ·
     <a href="#testing-and-evaluation">Testing</a>
   </p>
   <p><strong>Namitha Meda Boyina</strong><br>
@@ -14,7 +13,7 @@
 
 ---
 
-![Forensic Timeline Analyzer dashboard](docs/screenshots/dashboard.png)
+
 
 ## Project overview
 
@@ -326,22 +325,6 @@ Open **Import / Export → Import selected NIBRS CSV records** and choose `datas
 | Incident ID (optional) | `IncidentID` |
 
 Select **Transform and import mapped NIBRS rows**. For the included file, two evidence events should be imported. The converter uses identical start/end timestamps and zero recorded duration as a point-event representation; it does not infer an actual incident duration. Unmappable rows are reported and skipped. For external files, use their actual column names and review applicable data-use terms.
-
-## Screenshots
-
-The following images were captured from the actual application during final project testing.
-
-### Analysis results
-
-![Consistent analysis with event and constraint totals](docs/screenshots/analysis-results.png)
-
-### Timeline Explorer
-
-![Recorded evidence displayed in chronological order](docs/screenshots/timeline-explorer.png)
-
-### NIBRS import and field mapping
-
-![NIBRS CSV mapping form with selected column names](docs/screenshots/nibrs-import.png)
 
 ## Project structure
 
